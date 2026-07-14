@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSS Dashboard - Project Performance Analysis</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <link href="assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <h1 class="logo">DSS Dashboard</h1>
+                <button id="sidebar-toggle" class="sidebar-toggle" aria-label="Toggle sidebar">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <div class="nav-section">
+                    <h3 class="nav-section-title">Projects</h3>
+                    <button id="new-project-btn" class="btn btn-primary btn-sm w-full mb-3">
+                        <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        New Project
+                    </button>
+                    <ul id="project-list" class="project-list"></ul>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Top Bar -->
+            <header class="top-bar">
+                <div class="top-bar-left">
+                    <h2 id="page-title" class="page-title">Select a Project</h2>
+                </div>
+                <div class="top-bar-right">
+                    <button id="chat-toggle" class="btn btn-secondary chat-toggle" aria-label="Toggle chat">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+                        </svg>
+                        <span class="hidden sm:inline">AI Chat</span>
+                        <span id="chat-badge" class="chat-badge hidden">0</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Project Overview / Dashboard -->
+            <div id="dashboard" class="dashboard hidden">
+                <!-- Metric Cards -->
+                <div class="metrics-grid" id="metrics-grid"></div>
+
+                <!-- Charts -->
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <h3 class="chart-title">Completion Rate Trend</h3>
+                        <canvas id="completion-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Budget vs Spent</h3>
+                        <canvas id="budget-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Team Velocity</h3>
+                        <canvas id="velocity-chart"></canvas>
+                    </div>
+                    <div class="chart-card">
+                        <h3 class="chart-title">Key Metrics Overview</h3>
+                        <canvas id="radar-chart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Metrics Table -->
+                <div class="chart-card full-width">
+                    <h3 class="chart-title">All Metrics History</h3>
+                    <div class="table-container">
+                        <table id="metrics-table" class="metrics-table">
+                            <thead>
+                                <tr>
+                                    <th>Metric</th>
+                                    <th>Value</th>
+                                    <th>Unit</th>
+                                    <th>Date</th>
+                                    <th>Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="empty-state">
+                <svg class="w-16 h-16 mx-auto text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+                <h3>No Project Selected</h3>
+                <p>Select a project from the sidebar or create a new one to view performance metrics and chat with AI.</p>
+            </div>
+        </main>
+
+        <!-- Chat Panel -->
+        <aside id="chat-panel" class="chat-panel">
+            <div class="chat-header">
+                <h3 class="chat-title">AI Project Analyst</h3>
+                <button id="chat-close" class="chat-close" aria-label="Close chat">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+            
+            <div id="chat-messages" class="chat-messages"></div>
+            
+            <div class="chat-input-area">
+                <div id="typing-indicator" class="typing-indicator hidden">
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span class="typing-dot"></span>
+                    <span>AI is analyzing...</span>
+                </div>
+                <form id="chat-form" class="chat-form">
+                    <textarea 
+                        id="chat-input" 
+                        class="chat-input" 
+                        placeholder="Ask about project performance, risks, recommendations..." 
+                        rows="1"
+                        aria-label="Chat message"
+                    ></textarea>
+                    <button type="submit" id="chat-submit" class="chat-submit" aria-label="Send message">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <!-- Project Modal -->
+        <div id="project-modal" class="modal hidden" role="dialog" aria-labelledby="modal-title" aria-modal="true">
+            <div class="modal-overlay"></div>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h3 id="modal-title" class="modal-title">New Project</h3>
+                    <button class="modal-close" aria-label="Close modal">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <form id="project-form" class="modal-body">
+                    <input type="hidden" id="project-id" name="id">
+                    <div class="form-group">
+                        <label for="project-name" class="form-label">Project Name *</label>
+                        <input type="text" id="project-name" name="name" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="project-description" class="form-label">Description</label>
+                        <textarea id="project-description" name="description" class="form-input" rows="3"></textarea>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="project-status" class="form-label">Status</label>
+                            <select id="project-status" name="status" class="form-input">
+                                <option value="planning">Planning</option>
+                                <option value="active">Active</option>
+                                <option value="on_hold">On Hold</option>
+                                <option value="completed">Completed</option>
+                                <option value="cancelled">Cancelled</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="project-budget" class="form-label">Budget (USD)</label>
+                            <input type="number" id="project-budget" name="budget" class="form-input" step="0.01" min="0">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="project-start-date" class="form-label">Start Date</label>
+                            <input type="date" id="project-start-date" name="start_date" class="form-input">
+                        </div>
+                        <div class="form-group">
+                            <label for="project-end-date" class="form-label">End Date</label>
+                            <input type="date" id="project-end-date" name="end_date" class="form-input">
+                        </div>
+                    </div>
+                </form>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary modal-cancel">Cancel</button>
+                    <button type="submit" form="project-form" class="btn btn-primary">Save Project</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reasoning Modal -->
+        <div id="reasoning-modal" class="modal hidden" role="dialog" aria-labelledby="reasoning-title" aria-modal="true">
+            <div class="modal-overlay"></div>
+            <div class="modal-content modal-lg">
+                <div class="modal-header">
+                    <h3 id="reasoning-title" class="modal-title">AI Reasoning Process</h3>
+                    <button class="modal-close" aria-label="Close modal">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <pre id="reasoning-content" class="reasoning-content"></pre>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary reasoning-close">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="assets/js/app.js"></script>
+</body>
+</html>
